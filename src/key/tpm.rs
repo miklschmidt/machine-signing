@@ -82,14 +82,28 @@ pub fn sign(blob: &[u8], data: &[u8]) -> Result<Signature> {
     let digest = Digest::try_from(Sha256::digest(data).to_vec())?;
     let mut ctx = connect()?;
     let signature = ctx.execute_with_nullauth_session(|ctx| -> Result<_> {
-        let primary = ctx.create_primary(Hierarchy::Owner, storage_template()?, None, None, None, None)?;
+        let primary = ctx.create_primary(
+            Hierarchy::Owner,
+            storage_template()?,
+            None,
+            None,
+            None,
+            None,
+        )?;
         let key = ctx.load(primary.key_handle, private, public);
         ctx.flush_context(primary.key_handle.into())?;
-        let key: KeyHandle = key.context(
-            "the TPM refused the saved key. If the TPM was cleared or the key file comes from another \
-             machine, delete the key file and run `machine-signing init` to create a new key",
-        )?;
-        let ticket = TPMT_TK_HASHCHECK { tag: TPM2_ST_HASHCHECK, hierarchy: TPM2_RH_NULL, digest: Default::default() };
+        let key: KeyHandle = key.map_err(|err| {
+            anyhow!(
+                "the TPM refused the saved key ({err}). If the TPM was cleared or the key file \
+                 comes from another machine, delete the key file and run `machine-signing init` \
+                 to create a new key"
+            )
+        })?;
+        let ticket = TPMT_TK_HASHCHECK {
+            tag: TPM2_ST_HASHCHECK,
+            hierarchy: TPM2_RH_NULL,
+            digest: Default::default(),
+        };
         let signature = ctx.sign(key, digest, SignatureScheme::Null, ticket.try_into()?);
         ctx.flush_context(key.into())?;
         Ok(signature?)
@@ -161,10 +175,12 @@ pub fn ecdh(blob: &[u8], peer_sec1: &[u8]) -> Result<[u8; 32]> {
         )?;
         let key = ctx.load(primary.key_handle, private, public);
         ctx.flush_context(primary.key_handle.into())?;
-        let key: KeyHandle = key.context(
-            "the TPM refused the saved age key. If the TPM was cleared or the identity comes from \
-             another machine, it cannot decrypt here",
-        )?;
+        let key: KeyHandle = key.map_err(|err| {
+            anyhow!(
+                "the TPM refused the saved age key ({err}). If the TPM was cleared or the \
+                 identity comes from another machine, it cannot decrypt here"
+            )
+        })?;
         let shared = ctx.ecdh_z_gen(key, peer_point);
         ctx.flush_context(key.into())?;
         Ok(shared?)
@@ -176,29 +192,41 @@ fn connect() -> Result<Context> {
     // TPM2TOOLS_TCTI or TCTI selects another TPM, for example a software TPM.
     match TctiNameConf::from_environment_variable() {
         Ok(tcti) => {
-            return Context::new(tcti.clone())
-                .with_context(|| format!("cannot connect to the TPM through {tcti:?}"));
+            let raw = std::env::var("TPM2TOOLS_TCTI")
+                .or_else(|_| std::env::var("TCTI"))
+                .unwrap_or_else(|_| format!("{tcti:?}"));
+            if let Some(path) = raw.strip_prefix("device:").filter(|p| !p.is_empty()) {
+                check_device(path)?;
+            }
+            return Context::new(tcti)
+                .map_err(|err| anyhow!("cannot connect to the TPM ({raw}): {err}"));
         }
         Err(tss_esapi::Error::WrapperError(WrapperErrorKind::ParamsMissing)) => {}
         Err(err) => {
-            return Err(err).context("TPM2TOOLS_TCTI or TCTI is not a valid TCTI configuration");
+            bail!("TPM2TOOLS_TCTI or TCTI is not a valid TCTI configuration: {err}");
         }
     }
+    check_device(DEFAULT_DEVICE)?;
+    let tcti = TctiNameConf::from_str(&format!("device:{DEFAULT_DEVICE}"))?;
+    Context::new(tcti)
+        .map_err(|err| anyhow!("cannot connect to the TPM at {DEFAULT_DEVICE}: {err}"))
+}
+
+fn check_device(path: &str) -> Result<()> {
     if let Err(io) = std::fs::OpenOptions::new()
         .read(true)
         .write(true)
-        .open(DEFAULT_DEVICE)
+        .open(path)
     {
         if io.kind() == std::io::ErrorKind::PermissionDenied {
             bail!(
-                "cannot open {DEFAULT_DEVICE}: permission denied.\n\
+                "cannot open {path}: permission denied.\n\
                  Add your user to the tss group, then log in again:\n  sudo usermod -aG tss $USER"
             );
         }
-        bail!("cannot open {DEFAULT_DEVICE}: {io}. machine-signing needs a TPM 2.0 on Linux");
+        bail!("cannot open {path}: {io}. machine-signing needs a TPM 2.0 on Linux");
     }
-    let tcti = TctiNameConf::from_str(&format!("device:{DEFAULT_DEVICE}"))?;
-    Context::new(tcti).with_context(|| format!("cannot connect to the TPM at {DEFAULT_DEVICE}"))
+    Ok(())
 }
 
 /// The ECC P-256 storage root key template from the TCG provisioning guidance.
@@ -299,8 +327,8 @@ fn decode_blob(blob: &[u8]) -> Result<(Public, Private)> {
     }
     let (public, private) = rest.split_at(len);
     Ok((
-        Public::unmarshall(public)?,
-        Private::try_from(private.to_vec())?,
+        Public::unmarshall(public).map_err(|_| malformed())?,
+        Private::try_from(private.to_vec()).map_err(|_| malformed())?,
     ))
 }
 

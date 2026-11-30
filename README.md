@@ -173,7 +173,7 @@ age-plugin-machine recipients -i ~/.config/sops/age/keys.txt
 age-plugin-machine recipients --tag -i ~/.config/sops/age/keys.txt
 ```
 
-Passing `--tag` outputs the C2SP `age1tag1...` prefix for the same key. Because stanzas already use the `p256tag` wire format, switching `.sops.yaml` from `age1machine1...` to `age1tag1...` once SOPS supports native `age1tag1...` recipients requires no re-keying and no changes to decryption.
+Passing `--tag` outputs the C2SP `age1tag1...` prefix for the same key. `age` 1.3 or later can encrypt to `age1tag1...` directly without `age-plugin-machine` installed, and `sops` 3.13.3 already works with `age1tag1...` when `age` 1.3+ (which provides the `age-plugin-tag` helper) is on `PATH`; without that helper, `sops` fails with `age-plugin-tag not found` until SOPS supports `age1tag1...` natively. Because stanzas already use the `p256tag` wire format, switching `.sops.yaml` between `age1machine1...` and `age1tag1...` requires no re-keying and no changes to decryption.
 
 ## How it works
 
