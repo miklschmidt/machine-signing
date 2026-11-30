@@ -1,0 +1,44 @@
+{
+  "order": 10,
+  "name": "age plugin",
+  "kind": "module",
+  "responsibility": "Encode machine/tag recipients and hardware-wrapped identities and run recipient-v1 and identity-v1.",
+  "description": "Accepts age1machine1 and age1tag1 recipients and emits standard p256tag stanzas. AGE-PLUGIN-MACHINE-1 identities embed HardwareKind, the 33-byte compressed P-256 public key, and the hardware blob so recipients, encryption to identities, and non-matching stanza skipping run offline without touching hardware.",
+  "binding": {
+    "repo": "github.com/miklschmidt/machine-signing",
+    "path": "src/age/mod.rs"
+  },
+  "parent": "QQT2Dxdu#sjZ4TgUP",
+  "schemaVersion": 2,
+  "id": "QQT2Dxdu#bwejBHfE",
+  "outgoing": [
+    {
+      "order": 10,
+      "kind": "sync",
+      "effect": "compute",
+      "label": "seal, compute_tag, open",
+      "emphasis": "normal",
+      "anchor": {
+        "repo": "github.com/miklschmidt/machine-signing",
+        "path": "src/age/mod.rs",
+        "symbol": "MachineIdentityPlugin::unwrap_file_keys_with"
+      },
+      "to": "QQT2Dxdu#VzFf3O8S",
+      "id": "QQT2Dxdu#H4JTIPLM"
+    },
+    {
+      "order": 20,
+      "kind": "sync",
+      "effect": "compute",
+      "label": "generate agreement key, ECDH",
+      "emphasis": "normal",
+      "anchor": {
+        "repo": "github.com/miklschmidt/machine-signing",
+        "path": "src/age/mod.rs",
+        "symbol": "Identity::generate"
+      },
+      "to": "QQT2Dxdu#zAFbgXoh",
+      "id": "QQT2Dxdu#FhUUuHO5"
+    }
+  ]
+}

@@ -1,4 +1,62 @@
 {
+  "outgoing": [
+    {
+      "id": "QQT2Dxdu#Ikan0nl2",
+      "order": 10,
+      "kind": "sync",
+      "effect": "mutation",
+      "label": "create or load key",
+      "emphasis": "normal",
+      "anchor": {
+        "repo": "github.com/miklschmidt/machine-signing",
+        "path": "src/git_setup.rs",
+        "symbol": "init"
+      },
+      "to": "QQT2Dxdu#zAFbgXoh"
+    },
+    {
+      "id": "QQT2Dxdu#P2TUHJU0",
+      "order": 15,
+      "kind": "sync",
+      "effect": "mutation",
+      "label": "set, clear, test sign",
+      "emphasis": "normal",
+      "anchor": {
+        "repo": "github.com/miklschmidt/machine-signing",
+        "path": "src/git_setup.rs",
+        "symbol": "init"
+      },
+      "to": "QQT2Dxdu#VC8uP45L"
+    },
+    {
+      "id": "QQT2Dxdu#wc2UT8c9",
+      "order": 20,
+      "kind": "sync",
+      "effect": "mutation",
+      "label": "git config --global",
+      "emphasis": "normal",
+      "anchor": {
+        "repo": "github.com/miklschmidt/machine-signing",
+        "path": "src/git_setup.rs",
+        "symbol": "set"
+      },
+      "to": "QQT2Dxdu#pbzqEcu0"
+    },
+    {
+      "id": "QQT2Dxdu#jFAaNTRH",
+      "order": 30,
+      "kind": "sync",
+      "effect": "mutation",
+      "label": "gh api, gh ssh-key add",
+      "emphasis": "normal",
+      "anchor": {
+        "repo": "github.com/miklschmidt/machine-signing",
+        "path": "src/git_setup.rs",
+        "symbol": "add_to_github"
+      },
+      "to": "QQT2Dxdu#ssSv3TCG"
+    }
+  ],
   "order": 30,
   "name": "Git setup",
   "kind": "module",
@@ -8,60 +66,6 @@
     "repo": "github.com/miklschmidt/machine-signing",
     "path": "src/git_setup.rs"
   },
-  "schemaVersion": 1,
-  "id": "QQT2Dxdu#RVUq5RTc",
-  "outgoing": [
-    {
-      "order": 10,
-      "kind": "call",
-      "label": "create or load key",
-      "emphasis": "normal",
-      "anchor": {
-        "repo": "github.com/miklschmidt/machine-signing",
-        "path": "src/git_setup.rs",
-        "symbol": "init"
-      },
-      "id": "QQT2Dxdu#Ikan0nl2",
-      "to": "QQT2Dxdu#zAFbgXoh"
-    },
-    {
-      "order": 15,
-      "kind": "call",
-      "label": "set, clear, test sign",
-      "emphasis": "normal",
-      "anchor": {
-        "repo": "github.com/miklschmidt/machine-signing",
-        "path": "src/git_setup.rs",
-        "symbol": "init"
-      },
-      "id": "QQT2Dxdu#P2TUHJU0",
-      "to": "QQT2Dxdu#VC8uP45L"
-    },
-    {
-      "order": 20,
-      "kind": "call",
-      "label": "git config --global",
-      "emphasis": "normal",
-      "anchor": {
-        "repo": "github.com/miklschmidt/machine-signing",
-        "path": "src/git_setup.rs",
-        "symbol": "set"
-      },
-      "id": "QQT2Dxdu#wc2UT8c9",
-      "to": "QQT2Dxdu#pbzqEcu0"
-    },
-    {
-      "order": 30,
-      "kind": "call",
-      "label": "gh api, gh ssh-key add",
-      "emphasis": "normal",
-      "anchor": {
-        "repo": "github.com/miklschmidt/machine-signing",
-        "path": "src/git_setup.rs",
-        "symbol": "add_to_github"
-      },
-      "id": "QQT2Dxdu#jFAaNTRH",
-      "to": "QQT2Dxdu#ssSv3TCG"
-    }
-  ]
+  "schemaVersion": 2,
+  "id": "QQT2Dxdu#RVUq5RTc"
 }

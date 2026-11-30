@@ -3,7 +3,7 @@
 //! Works with SOPS and `age` on Linux (TPM 2.0) and macOS (Apple silicon Secure Enclave)
 //! without storing plaintext private keys on disk.
 
-pub mod hpke;
+mod hpke;
 
 use crate::key::{AgreementKey, HARDWARE, HardwareKind};
 use age_core::format::{FileKey, Stanza};
@@ -18,8 +18,8 @@ use p256::PublicKey;
 use std::collections::{HashMap, HashSet};
 use std::io;
 
-pub const PLUGIN_NAME: &str = "machine";
-pub const TAG_PLUGIN_NAME: &str = "tag";
+const PLUGIN_NAME: &str = "machine";
+const TAG_PLUGIN_NAME: &str = "tag";
 
 const MACHINE_RECIPIENT_HRP: &str = "age1machine";
 const TAG_RECIPIENT_HRP: &str = "age1tag";
@@ -36,13 +36,13 @@ pub enum RecipientKind {
 
 /// Public key recipient for `p256tag` encryption.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Recipient {
-    pub public: PublicKey,
+struct Recipient {
+    public: PublicKey,
 }
 
 impl Recipient {
     /// Parses a 33-byte compressed SEC1 P-256 point.
-    pub fn from_compressed_bytes(bytes: &[u8]) -> Result<Self> {
+    fn from_compressed_bytes(bytes: &[u8]) -> Result<Self> {
         if bytes.len() != 33 || !matches!(bytes[0], 0x02 | 0x03) {
             bail!(
                 "invalid recipient: expected a 33-byte compressed P-256 public key, got {} bytes",
@@ -54,7 +54,7 @@ impl Recipient {
         Ok(Self { public })
     }
 
-    pub fn encode(&self, kind: RecipientKind) -> String {
+    fn encode(&self, kind: RecipientKind) -> String {
         let hrp = match kind {
             RecipientKind::Machine => Hrp::parse_unchecked(MACHINE_RECIPIENT_HRP),
             RecipientKind::Tag => Hrp::parse_unchecked(TAG_RECIPIENT_HRP),
@@ -62,7 +62,8 @@ impl Recipient {
         bech32_encode(hrp, &hpke::compressed_sec1(&self.public))
     }
 
-    pub fn parse_str(s: &str) -> Result<Self> {
+    #[cfg(test)]
+    fn parse_str(s: &str) -> Result<Self> {
         let s = s.trim();
         let bytes: Vec<u8> = bech32_decode(
             s,
@@ -90,9 +91,9 @@ impl Recipient {
 /// stanza matching run completely offline without touching the TPM or Secure Enclave.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Identity {
-    pub hardware: HardwareKind,
-    pub public: PublicKey,
-    pub blob: Vec<u8>,
+    hardware: HardwareKind,
+    public: PublicKey,
+    blob: Vec<u8>,
 }
 
 impl Identity {
@@ -105,13 +106,13 @@ impl Identity {
         }
         let (blob, public) = AgreementKey::generate(touch_id)?;
         Ok(Self {
-            hardware: HardwareKind::CURRENT,
+            hardware: HardwareKind::current(),
             public,
             blob,
         })
     }
 
-    pub fn to_bytes(&self) -> Vec<u8> {
+    fn to_bytes(&self) -> Vec<u8> {
         let mut bytes = Vec::with_capacity(1 + 33 + self.blob.len());
         bytes.push(self.hardware as u8);
         bytes.extend_from_slice(&hpke::compressed_sec1(&self.public));
@@ -119,7 +120,7 @@ impl Identity {
         bytes
     }
 
-    pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
+    fn from_bytes(bytes: &[u8]) -> Result<Self> {
         if bytes.len() <= 34 {
             bail!("invalid machine age identity: payload is too short");
         }
@@ -135,12 +136,12 @@ impl Identity {
         })
     }
 
-    pub fn encode(&self) -> String {
+    fn encode(&self) -> String {
         let hrp = Hrp::parse_unchecked(MACHINE_IDENTITY_HRP);
         bech32_encode(hrp, &self.to_bytes()).to_ascii_uppercase()
     }
 
-    pub fn parse_str(s: &str) -> Result<Self> {
+    fn parse_str(s: &str) -> Result<Self> {
         let s = s.trim();
         let bytes: Vec<u8> = bech32_decode(
             s,
@@ -157,10 +158,15 @@ impl Identity {
         Self::from_bytes(&bytes)
     }
 
-    pub fn recipient(&self) -> Recipient {
+    fn recipient(&self) -> Recipient {
         Recipient {
             public: self.public,
         }
+    }
+
+    /// Encodes the public recipient for this identity (`age1machine1...` or `age1tag1...`).
+    pub fn encode_recipient(&self, kind: RecipientKind) -> String {
+        self.recipient().encode(kind)
     }
 
     /// Formats a standard age identity file block with helpful header comments.
@@ -211,8 +217,13 @@ pub fn parse_identities_from_str(contents: &str) -> Result<Vec<Identity>> {
     Ok(out)
 }
 
+/// Runs the `age-plugin-v1` state machine (`recipient-v1` or `identity-v1`) on stdio.
+pub fn run_state_machine(state_machine: &str) -> io::Result<()> {
+    age_plugin::run_state_machine(state_machine, Handler)
+}
+
 /// `age_plugin::PluginHandler` for `age-plugin-machine`.
-pub struct Handler;
+struct Handler;
 
 impl PluginHandler for Handler {
     type RecipientV1 = MachineRecipientPlugin;
@@ -228,7 +239,7 @@ impl PluginHandler for Handler {
 }
 
 #[derive(Default)]
-pub struct MachineRecipientPlugin {
+struct MachineRecipientPlugin {
     recipients: Vec<Recipient>,
 }
 
@@ -315,7 +326,7 @@ impl recipient::RecipientPluginV1 for MachineRecipientPlugin {
 }
 
 #[derive(Default)]
-pub struct MachineIdentityPlugin {
+struct MachineIdentityPlugin {
     identities: Vec<Identity>,
 }
 
@@ -380,10 +391,9 @@ fn parse_p256tag_stanza(
 
 impl MachineIdentityPlugin {
     /// Core unwrap logic with injectable ECDH function (for deterministic unit tests and hardware execution).
-    pub fn unwrap_file_keys_with<F>(
+    fn unwrap_file_keys_with<F>(
         &self,
         files: Vec<Vec<Stanza>>,
-        current_hardware: HardwareKind,
         mut ecdh: F,
     ) -> HashMap<usize, Result<FileKey, Vec<identity::Error>>>
     where
@@ -416,18 +426,6 @@ impl MachineIdentityPlugin {
                     let expected_tag =
                         hpke::compute_tag(&stanza.enc, &hpke::compressed_sec1(&id.public));
                     if expected_tag != stanza.tag {
-                        continue;
-                    }
-                    if id.hardware != current_hardware {
-                        hardware_errors.push(identity::Error::Stanza {
-                            file_index,
-                            stanza_index: stanza.stanza_index,
-                            message: format!(
-                                "matching identity belongs to a {} key and cannot decrypt on {}",
-                                id.hardware.description(),
-                                current_hardware.description()
-                            ),
-                        });
                         continue;
                     }
                     match ecdh(id, &stanza.enc).and_then(|dh| {
@@ -487,11 +485,9 @@ impl identity::IdentityPluginV1 for MachineIdentityPlugin {
         files: Vec<Vec<Stanza>>,
         _callbacks: impl Callbacks<identity::Error>,
     ) -> io::Result<HashMap<usize, Result<FileKey, Vec<identity::Error>>>> {
-        Ok(
-            self.unwrap_file_keys_with(files, HardwareKind::CURRENT, |id, enc| {
-                AgreementKey::ecdh(&id.blob, enc)
-            }),
-        )
+        Ok(self.unwrap_file_keys_with(files, |id, enc| {
+            AgreementKey::ecdh(id.hardware, &id.blob, enc)
+        }))
     }
 }
 
@@ -572,8 +568,8 @@ mod tests {
 
     #[test]
     fn wrap_and_unwrap_both_machine_and_tag_recipients() {
-        let (_, id1) = software_identity(HardwareKind::CURRENT);
-        let (_, id2) = software_identity(HardwareKind::CURRENT);
+        let (_, id1) = software_identity(HardwareKind::current());
+        let (_, id2) = software_identity(HardwareKind::current());
 
         let mut rp = MachineRecipientPlugin::default();
         assert!(
@@ -600,7 +596,7 @@ mod tests {
         let mut ip = MachineIdentityPlugin::default();
         assert!(ip.add_identity(0, "machine", &id2.to_bytes()).is_ok());
         let mut ecdh_calls = 0usize;
-        let out = ip.unwrap_file_keys_with(stanzas, HardwareKind::CURRENT, |id, enc| {
+        let out = ip.unwrap_file_keys_with(stanzas, |id, enc| {
             ecdh_calls += 1;
             software_ecdh(id, enc)
         });
@@ -611,7 +607,7 @@ mod tests {
 
     #[test]
     fn ignores_unknown_stanzas_and_rejects_malformed_p256tag() {
-        let (_, id) = software_identity(HardwareKind::CURRENT);
+        let (_, id) = software_identity(HardwareKind::current());
         let mut ip = MachineIdentityPlugin::default();
         assert!(ip.add_identity(0, "machine", &id.to_bytes()).is_ok());
 
@@ -620,8 +616,7 @@ mod tests {
             args: vec!["anything".into()],
             body: vec![1, 2, 3],
         };
-        let out =
-            ip.unwrap_file_keys_with(vec![vec![unknown]], HardwareKind::CURRENT, software_ecdh);
+        let out = ip.unwrap_file_keys_with(vec![vec![unknown]], software_ecdh);
         assert!(out.is_empty(), "unknown stanzas must be ignored");
 
         // Malformed p256tag (wrong body length) must return a stanza error.
@@ -634,14 +629,13 @@ mod tests {
             ],
             body: vec![0u8; 31],
         };
-        let out =
-            ip.unwrap_file_keys_with(vec![vec![bad_body]], HardwareKind::CURRENT, software_ecdh);
+        let out = ip.unwrap_file_keys_with(vec![vec![bad_body]], software_ecdh);
         assert!(out.get(&0).unwrap().is_err());
     }
 
     #[test]
     fn cross_hardware_identity_reports_clear_error_when_matched() {
-        let other_hw = match HardwareKind::CURRENT {
+        let other_hw = match HardwareKind::current() {
             HardwareKind::Tpm => HardwareKind::SecureEnclave,
             HardwareKind::SecureEnclave => HardwareKind::Tpm,
         };
@@ -660,7 +654,9 @@ mod tests {
         // Attempting to decrypt on the wrong OS returns a clear hardware mismatch error.
         let mut ip = MachineIdentityPlugin::default();
         assert!(ip.add_identity(0, "machine", &other_id.to_bytes()).is_ok());
-        let out = ip.unwrap_file_keys_with(stanzas, HardwareKind::CURRENT, software_ecdh);
+        let out = ip.unwrap_file_keys_with(stanzas, |id, enc| {
+            AgreementKey::ecdh(id.hardware, &id.blob, enc)
+        });
         let errs = out.get(&0).unwrap().as_ref().err().unwrap();
         assert_eq!(errs.len(), 1);
     }

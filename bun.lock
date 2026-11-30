@@ -1,0 +1,27 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "machine-signing-tools",
+      "devDependencies": {
+        "archboard": "^0.7.0",
+      },
+    },
+  },
+  "packages": {
+    "@archboard/cli-darwin-arm64": ["@archboard/cli-darwin-arm64@0.7.0", "", { "dependencies": { "@openai/codex-darwin-arm64": "npm:@openai/codex@0.166.0-darwin-arm64" }, "os": "darwin", "cpu": "arm64" }, "sha512-Ql93IWm75r//Y8AaEDUjRcU9JKVvEOUHQrSieALp1Y/xqBf2Woh/hVIpxQeai5lXSe7S/eu56Zw9cAUR6rHe/Q=="],
+
+    "@archboard/cli-linux-arm64": ["@archboard/cli-linux-arm64@0.7.0", "", { "dependencies": { "@openai/codex-linux-arm64": "npm:@openai/codex@0.166.0-linux-arm64" }, "os": "linux", "cpu": "arm64" }, "sha512-UrQAC1VmGQGreXQwhjLlBjuRO/i0jxTZJOTZsAQSahYZ2WM/U0RnpCi7qusH1m8BJHquunFyMhCmH+G0LnAqfQ=="],
+
+    "@archboard/cli-linux-x64": ["@archboard/cli-linux-x64@0.7.0", "", { "dependencies": { "@openai/codex-linux-x64": "npm:@openai/codex@0.166.0-linux-x64" }, "os": "linux", "cpu": "x64" }, "sha512-WEIGpyBeF7UecI5247jDJLtda2Iasog1CL2xSuC/mcrbtmrlq0SMhqBSG5JWRS0w7/5pAs40ndpV4UtXXcnpDg=="],
+
+    "@openai/codex-darwin-arm64": ["@openai/codex@0.166.0-darwin-arm64", "", { "os": "darwin", "cpu": "arm64" }, "sha512-5fWH6qqUInACcRADIewjlnRxDb4QLe0uriwehiZz0+viuAAB8I+WWefqw4xwHvyKaxeiGX4uK56+vrgfvFk3FQ=="],
+
+    "@openai/codex-linux-arm64": ["@openai/codex@0.166.0-linux-arm64", "", { "os": "linux", "cpu": "arm64" }, "sha512-w0ScAsBr9aZKtIFrh6HN6KU2yjKKeSCzYfbb7DB0Ccj4BYPzeZtUeQprbycLCwuX3AFQdbdjapmLho2iot74jQ=="],
+
+    "@openai/codex-linux-x64": ["@openai/codex@0.166.0-linux-x64", "", { "os": "linux", "cpu": "x64" }, "sha512-CxDm3+D1cpbGJeHrdzINoG+3wn9BVncP4qpZaaNYkxe8iPtRJOYyCJnnPoVjWRIBvI9vPKbRoifsMSA5xDaUpw=="],
+
+    "archboard": ["archboard@0.7.0", "", { "optionalDependencies": { "@archboard/cli-darwin-arm64": "0.7.0", "@archboard/cli-linux-arm64": "0.7.0", "@archboard/cli-linux-x64": "0.7.0" }, "os": [ "linux", "darwin", ], "bin": { "archboard": "bin/archboard" } }, "sha512-1/hLuSalu3VWul7KtNbKLfAyKu5uy6SYjgytbkyu3PawXkvv6I7rZwHnMxyOIUUcBXg6HNlFSlXhuvW/UENtIA=="],
+  }
+}

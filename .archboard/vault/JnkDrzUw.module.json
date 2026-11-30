@@ -1,0 +1,19 @@
+{
+  "order": 55,
+  "name": "age / SOPS",
+  "kind": "external",
+  "responsibility": "Invoke age-plugin-machine over stdio to wrap and unwrap age file keys.",
+  "schemaVersion": 2,
+  "id": "QQT2Dxdu#JnkDrzUw",
+  "outgoing": [
+    {
+      "order": 10,
+      "kind": "sync",
+      "effect": "compute",
+      "label": "--age-plugin=recipient-v1|identity-v1",
+      "emphasis": "normal",
+      "to": "QQT2Dxdu#tSKrckCr",
+      "id": "QQT2Dxdu#R1QjggvP"
+    }
+  ]
+}

@@ -18,20 +18,20 @@ use p256::elliptic_curve::sec1::ToEncodedPoint as _;
 use p256::{PublicKey, SecretKey};
 use sha2::{Digest as _, Sha256};
 
-pub const P256TAG_STANZA: &str = "p256tag";
-pub const P256TAG_INFO: &[u8] = b"age-encryption.org/p256tag";
+pub(super) const P256TAG_STANZA: &str = "p256tag";
+pub(super) const P256TAG_INFO: &[u8] = b"age-encryption.org/p256tag";
 
 const KEM_SUITE_ID: &[u8] = b"KEM\x00\x10";
 const HPKE_SUITE_ID: &[u8] = b"HPKE\x00\x10\x00\x01\x00\x03";
 
-pub fn compressed_sec1(pk: &PublicKey) -> [u8; 33] {
+pub(super) fn compressed_sec1(pk: &PublicKey) -> [u8; 33] {
     let encoded = pk.to_encoded_point(true);
     let mut out = [0u8; 33];
     out.copy_from_slice(encoded.as_bytes());
     out
 }
 
-pub fn uncompressed_sec1(pk: &PublicKey) -> [u8; 65] {
+pub(super) fn uncompressed_sec1(pk: &PublicKey) -> [u8; 65] {
     let encoded = pk.to_encoded_point(false);
     let mut out = [0u8; 65];
     out.copy_from_slice(encoded.as_bytes());
@@ -40,7 +40,7 @@ pub fn uncompressed_sec1(pk: &PublicKey) -> [u8; 65] {
 
 /// Computes the 4-byte C2SP `p256tag` stanza tag:
 /// `HKDF-Extract-SHA-256(ikm = enc || SHA-256(recipient_compressed)[:4], salt = "age-encryption.org/p256tag")[:4]`
-pub fn compute_tag(enc: &[u8; 65], recipient_compressed: &[u8; 33]) -> [u8; 4] {
+pub(super) fn compute_tag(enc: &[u8; 65], recipient_compressed: &[u8; 33]) -> [u8; 4] {
     let recip_hash = Sha256::digest(recipient_compressed);
     let mut ikm = [0u8; 69];
     ikm[..65].copy_from_slice(enc);
@@ -115,7 +115,7 @@ fn key_schedule(shared_secret: &[u8; 32], info: &[u8]) -> ([u8; 32], [u8; 12]) {
 }
 
 /// RFC 9180 `SealBase` using a caller-supplied ephemeral key (for testing and wrapping).
-pub fn seal_base_with_ephemeral(
+fn seal_base_with_ephemeral(
     pk_r: &PublicKey,
     sk_e: &SecretKey,
     info: &[u8],
@@ -145,7 +145,7 @@ pub fn seal_base_with_ephemeral(
 }
 
 /// RFC 9180 `OpenBase` given the raw 32-byte P-256 ECDH shared secret computed by hardware (or software).
-pub fn open_base_with_dh(
+fn open_base_with_dh(
     dh: &[u8; 32],
     enc: &[u8; 65],
     pk_r: &PublicKey,
@@ -169,7 +169,7 @@ pub fn open_base_with_dh(
 }
 
 /// Wraps a 16-byte age file key into a `p256tag` stanza tuple `(tag, enc, body)`.
-pub fn seal_p256tag(
+pub(super) fn seal_p256tag(
     recipient: &PublicKey,
     file_key: &[u8; 16],
 ) -> Result<([u8; 4], [u8; 65], [u8; 32])> {
@@ -183,7 +183,7 @@ pub fn seal_p256tag(
 }
 
 /// Unwraps a 32-byte `p256tag` stanza body using the hardware-computed 32-byte ECDH shared secret.
-pub fn open_p256tag(
+pub(super) fn open_p256tag(
     dh: &[u8; 32],
     enc: &[u8; 65],
     recipient: &PublicKey,

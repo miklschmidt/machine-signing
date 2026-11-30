@@ -1,7 +1,7 @@
 //! `age-plugin-machine`: age/SOPS plugin backed by the TPM (Linux) or Secure Enclave (macOS).
 
 use anyhow::{Context as _, Result, bail};
-use machine_signing::age::{Handler, Identity, RecipientKind, parse_identities_from_str};
+use machine_signing::age::{Identity, RecipientKind, parse_identities_from_str, run_state_machine};
 use std::ffi::OsString;
 use std::io::{self, Read as _, Write as _};
 use std::os::unix::fs::OpenOptionsExt as _;
@@ -27,7 +27,7 @@ Usage:
 fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     if let Some(sm) = parse_age_plugin_flag(&args) {
-        return match age_plugin::run_state_machine(&sm, Handler) {
+        return match run_state_machine(&sm) {
             Ok(()) => ExitCode::SUCCESS,
             Err(err) => {
                 eprintln!("age-plugin-machine: {err}");
@@ -100,7 +100,7 @@ fn run_keygen(args: &[OsString]) -> Result<()> {
 
     if let Some(path) = output {
         write_identity_file(&path, &contents)?;
-        eprintln!("Public key: {}", identity.recipient().encode(kind));
+        eprintln!("Public key: {}", identity.encode_recipient(kind));
     } else {
         io::stdout().write_all(contents.as_bytes())?;
     }
@@ -167,7 +167,7 @@ fn run_recipients(args: &[OsString]) -> Result<()> {
         bail!("no AGE-PLUGIN-MACHINE-1... identities found");
     }
     for id in identities {
-        println!("{}", id.recipient().encode(kind));
+        println!("{}", id.encode_recipient(kind));
     }
     Ok(())
 }

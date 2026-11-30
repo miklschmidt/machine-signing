@@ -1,0 +1,7 @@
+{
+  "name": "machine-signing-tools",
+  "private": true,
+  "devDependencies": {
+    "archboard": "^0.7.0"
+  }
+}

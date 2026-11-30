@@ -35,11 +35,13 @@ pub enum HardwareKind {
 }
 
 impl HardwareKind {
-    pub const CURRENT: Self = if cfg!(target_os = "linux") {
-        Self::Tpm
-    } else {
-        Self::SecureEnclave
-    };
+    pub fn current() -> Self {
+        if cfg!(target_os = "linux") {
+            Self::Tpm
+        } else {
+            Self::SecureEnclave
+        }
+    }
 
     pub fn from_byte(byte: u8) -> Option<Self> {
         match byte {
@@ -71,8 +73,21 @@ impl AgreementKey {
         Ok((blob, public))
     }
 
-    /// Computes the 32-byte P-256 ECDH shared secret using the hardware-bound key blob.
-    pub fn ecdh(blob: &[u8], peer_uncompressed_sec1: &[u8; 65]) -> Result<[u8; 32]> {
+    /// Computes the 32-byte P-256 ECDH shared secret using a hardware-bound key blob,
+    /// rejecting blobs wrapped by another platform's hardware before touching the device.
+    pub fn ecdh(
+        hardware: HardwareKind,
+        blob: &[u8],
+        peer_uncompressed_sec1: &[u8; 65],
+    ) -> Result<[u8; 32]> {
+        let current = HardwareKind::current();
+        if hardware != current {
+            anyhow::bail!(
+                "matching identity belongs to a {} key and cannot decrypt on {}",
+                hardware.description(),
+                current.description()
+            );
+        }
         backend::ecdh(blob, peer_uncompressed_sec1)
     }
 }

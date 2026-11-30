@@ -1,0 +1,29 @@
+{
+  "order": 15,
+  "name": "age plugin CLI",
+  "kind": "app",
+  "responsibility": "Handle keygen, recipients, and the age-plugin-v1 stdio state machine.",
+  "description": "Entry point for the age-plugin-machine binary. Invoked by age or SOPS with --age-plugin=recipient-v1|identity-v1, or directly by users for keygen and recipients.",
+  "binding": {
+    "repo": "github.com/miklschmidt/machine-signing",
+    "path": "src/bin/age-plugin-machine.rs"
+  },
+  "schemaVersion": 2,
+  "id": "QQT2Dxdu#tSKrckCr",
+  "outgoing": [
+    {
+      "order": 10,
+      "kind": "sync",
+      "effect": "compute",
+      "label": "keygen, recipients, state machine",
+      "emphasis": "normal",
+      "anchor": {
+        "repo": "github.com/miklschmidt/machine-signing",
+        "path": "src/bin/age-plugin-machine.rs",
+        "symbol": "main"
+      },
+      "to": "QQT2Dxdu#bwejBHfE",
+      "id": "QQT2Dxdu#LsWN3OhW"
+    }
+  ]
+}

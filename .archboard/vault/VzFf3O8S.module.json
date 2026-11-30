@@ -1,0 +1,15 @@
+{
+  "order": 20,
+  "name": "p256tag HPKE",
+  "kind": "module",
+  "responsibility": "Seal and open 16-byte age file keys with RFC 9180 P-256 HPKE and compute C2SP p256tag tags.",
+  "description": "Implements DHKEM(P-256, HKDF-SHA256) + HKDF-SHA256 + ChaCha20Poly1305 in base mode with info \"age-encryption.org/p256tag\". Sealing uses ephemeral software P-256 keys; opening accepts a 32-byte raw ECDH shared secret computed by hardware.",
+  "binding": {
+    "repo": "github.com/miklschmidt/machine-signing",
+    "path": "src/age/hpke.rs"
+  },
+  "parent": "QQT2Dxdu#sjZ4TgUP",
+  "schemaVersion": 2,
+  "id": "QQT2Dxdu#VzFf3O8S",
+  "outgoing": []
+}

@@ -1,4 +1,34 @@
 {
+  "outgoing": [
+    {
+      "id": "QQT2Dxdu#80QXXbuD",
+      "order": 5,
+      "kind": "sync",
+      "effect": "compute",
+      "label": "sign first",
+      "emphasis": "normal",
+      "anchor": {
+        "repo": "github.com/miklschmidt/machine-signing",
+        "path": "src/sshsig.rs",
+        "symbol": "sign"
+      },
+      "to": "QQT2Dxdu#VC8uP45L"
+    },
+    {
+      "id": "QQT2Dxdu#UUJnt3m1",
+      "order": 10,
+      "kind": "sync",
+      "effect": "compute",
+      "label": "public key, sign",
+      "emphasis": "normal",
+      "anchor": {
+        "repo": "github.com/miklschmidt/machine-signing",
+        "path": "src/sshsig.rs",
+        "symbol": "sign"
+      },
+      "to": "QQT2Dxdu#zAFbgXoh"
+    }
+  ],
   "order": 20,
   "name": "SSH signature",
   "kind": "module",
@@ -8,34 +38,6 @@
     "repo": "github.com/miklschmidt/machine-signing",
     "path": "src/sshsig.rs"
   },
-  "schemaVersion": 1,
-  "id": "QQT2Dxdu#xHWs9u1C",
-  "outgoing": [
-    {
-      "order": 5,
-      "kind": "call",
-      "label": "sign first",
-      "emphasis": "normal",
-      "anchor": {
-        "repo": "github.com/miklschmidt/machine-signing",
-        "path": "src/sshsig.rs",
-        "symbol": "sign"
-      },
-      "id": "QQT2Dxdu#80QXXbuD",
-      "to": "QQT2Dxdu#VC8uP45L"
-    },
-    {
-      "order": 10,
-      "kind": "call",
-      "label": "public key, sign",
-      "emphasis": "normal",
-      "anchor": {
-        "repo": "github.com/miklschmidt/machine-signing",
-        "path": "src/sshsig.rs",
-        "symbol": "sign"
-      },
-      "id": "QQT2Dxdu#UUJnt3m1",
-      "to": "QQT2Dxdu#zAFbgXoh"
-    }
-  ]
+  "schemaVersion": 2,
+  "id": "QQT2Dxdu#xHWs9u1C"
 }
