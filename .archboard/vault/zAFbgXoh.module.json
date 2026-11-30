@@ -2,20 +2,21 @@
   "order": 5,
   "name": "Key file",
   "kind": "module",
-  "responsibility": "Store the hardware-wrapped key blob and call the platform backend.",
-  "description": "Key::load_or_create creates the key only when no key file exists. The key file is the only state; key.pub beside it is derived by init.",
+  "responsibility": "Manage hardware-wrapped signing and key-agreement keys and dispatch to the platform backend.",
+  "description": "Key::load_or_create manages the Git signing key file in the user data directory. AgreementKey exposes P-256 key generation and ECDH for age-plugin-machine, tagged with HardwareKind so identities identify their originating platform.",
   "binding": {
     "repo": "github.com/miklschmidt/machine-signing",
     "path": "src/key/mod.rs"
   },
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "QQT2Dxdu#zAFbgXoh",
   "parent": "QQT2Dxdu#BeyvwQg3",
   "outgoing": [
     {
       "order": 10,
-      "kind": "call",
-      "label": "generate, needs_touch_id, public_key, sign",
+      "kind": "sync",
+      "effect": "compute",
+      "label": "generate, public_key, sign, ecdh",
       "emphasis": "normal",
       "anchor": {
         "repo": "github.com/miklschmidt/machine-signing",
@@ -27,8 +28,9 @@
     },
     {
       "order": 20,
-      "kind": "call",
-      "label": "generate, needs_touch_id, public_key, sign",
+      "kind": "sync",
+      "effect": "compute",
+      "label": "generate, public_key, sign, ecdh",
       "emphasis": "normal",
       "anchor": {
         "repo": "github.com/miklschmidt/machine-signing",

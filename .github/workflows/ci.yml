@@ -36,6 +36,7 @@ jobs:
           components: clippy
       - uses: Swatinem/rust-cache@v2
       - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
       - run: cargo build --locked
       # The runner is a virtual machine without a Secure Enclave. A message that names the
       # Secure Enclave proves that the binary loads the Swift runtime and calls CryptoKit.
@@ -44,6 +45,9 @@ jobs:
           output=$(env -i PATH="$PATH" HOME="$(mktemp -d)" ./target/debug/machine-signing init 2>&1) || true
           echo "$output"
           grep -q "Secure Enclave" <<<"$output"
+          age_output=$(env -i PATH="$PATH" HOME="$(mktemp -d)" ./target/debug/age-plugin-machine keygen 2>&1) || true
+          echo "$age_output"
+          grep -q "Secure Enclave" <<<"$age_output"
 
   nix:
     name: Nix package
@@ -52,3 +56,18 @@ jobs:
       - uses: actions/checkout@v5
       - uses: cachix/install-nix-action@v31
       - run: nix build .#default -L
+
+  archboard:
+    name: Archboard check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: cachix/install-nix-action@v31
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - uses: miklschmidt/archboard/actions/check@v0.7.0
+        with:
+          cli: ./node_modules/.bin/archboard
+          fail-on: warning

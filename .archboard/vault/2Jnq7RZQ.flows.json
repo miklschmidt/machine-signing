@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "id": "2Jnq7RZQ",
+  "name": "Age encryption",
+  "flows": [
+    {
+      "name": "Decrypt a SOPS or age secret",
+      "summary": "age or SOPS passes p256tag stanzas and hardware-wrapped identities to age-plugin-machine. The plugin checks the 4-byte tag offline, derives the ECDH shared secret in hardware only on a match, and unwraps the file key via HPKE.",
+      "participants": [
+        "QQT2Dxdu#JnkDrzUw",
+        "QQT2Dxdu#tSKrckCr",
+        "QQT2Dxdu#bwejBHfE",
+        "QQT2Dxdu#VzFf3O8S",
+        "QQT2Dxdu#zAFbgXoh",
+        "QQT2Dxdu#PrQ2h8ZS",
+        "QQT2Dxdu#d6Z0gUyZ"
+      ],
+      "steps": [
+        {
+          "from": "QQT2Dxdu#JnkDrzUw",
+          "to": "QQT2Dxdu#tSKrckCr",
+          "label": "--age-plugin=identity-v1 (identities + stanzas)",
+          "kind": "sync",
+          "id": "QQT2Dxdu#jcf7XLiN"
+        },
+        {
+          "from": "QQT2Dxdu#tSKrckCr",
+          "to": "QQT2Dxdu#bwejBHfE",
+          "label": "run_state_machine(identity-v1)",
+          "kind": "sync",
+          "anchor": {
+            "repo": "github.com/miklschmidt/machine-signing",
+            "path": "src/bin/age-plugin-machine.rs",
+            "symbol": "main"
+          },
+          "id": "QQT2Dxdu#dD6Jo0hH"
+        },
+        {
+          "from": "QQT2Dxdu#bwejBHfE",
+          "to": "QQT2Dxdu#VzFf3O8S",
+          "label": "compute_tag(enc, embedded pubkey)",
+          "kind": "sync",
+          "note": "Checked offline before waking the TPM or Secure Enclave.",
+          "anchor": {
+            "repo": "github.com/miklschmidt/machine-signing",
+            "path": "src/age/mod.rs",
+            "symbol": "MachineIdentityPlugin::unwrap_file_keys_with"
+          },
+          "id": "QQT2Dxdu#XgAnNDiy"
+        },
+        {
+          "kind": "decision",
+          "question": "Tag matches identity?",
+          "alternatives": [
+            {
+              "label": "yes",
+              "steps": [
+                {
+                  "from": "QQT2Dxdu#bwejBHfE",
+                  "to": "QQT2Dxdu#zAFbgXoh",
+                  "label": "AgreementKey::ecdh(blob, enc)",
+                  "kind": "sync",
+                  "anchor": {
+                    "repo": "github.com/miklschmidt/machine-signing",
+                    "path": "src/age/mod.rs",
+                    "symbol": "MachineIdentityPlugin::unwrap_file_keys"
+                  },
+                  "id": "QQT2Dxdu#7pEqxqYA"
+                },
+                {
+                  "from": "QQT2Dxdu#zAFbgXoh",
+                  "to": "QQT2Dxdu#PrQ2h8ZS",
+                  "label": "ecdh(blob, peer_sec1)",
+                  "kind": "sync",
+                  "note": "On macOS, dispatches to Secure Enclave backend instead.",
+                  "anchor": {
+                    "repo": "github.com/miklschmidt/machine-signing",
+                    "path": "src/key/mod.rs",
+                    "symbol": "AgreementKey::ecdh"
+                  },
+                  "id": "QQT2Dxdu#I1W5K46t"
+                },
+                {
+                  "from": "QQT2Dxdu#PrQ2h8ZS",
+                  "to": "QQT2Dxdu#d6Z0gUyZ",
+                  "label": "CreatePrimary, Load, ECDH_ZGen",
+                  "kind": "sync",
+                  "anchor": {
+                    "repo": "github.com/miklschmidt/machine-signing",
+                    "path": "src/key/tpm.rs",
+                    "symbol": "ecdh"
+                  },
+                  "id": "QQT2Dxdu#c1yI0lEN"
+                },
+                {
+                  "from": "QQT2Dxdu#bwejBHfE",
+                  "to": "QQT2Dxdu#VzFf3O8S",
+                  "label": "open_p256tag(dh, enc, pubkey, body)",
+                  "kind": "sync",
+                  "anchor": {
+                    "repo": "github.com/miklschmidt/machine-signing",
+                    "path": "src/age/mod.rs",
+                    "symbol": "MachineIdentityPlugin::unwrap_file_keys_with"
+                  },
+                  "id": "QQT2Dxdu#wJAfBDE9"
+                },
+                {
+                  "from": "QQT2Dxdu#bwejBHfE",
+                  "to": "QQT2Dxdu#JnkDrzUw",
+                  "label": "file-key (16 bytes)",
+                  "kind": "return",
+                  "id": "QQT2Dxdu#sX9Yle9B"
+                }
+              ]
+            },
+            {
+              "label": "no",
+              "steps": []
+            }
+          ],
+          "id": "QQT2Dxdu#b38WDfCw"
+        }
+      ],
+      "id": "QQT2Dxdu#gLP9O1Q1"
+    }
+  ]
+}

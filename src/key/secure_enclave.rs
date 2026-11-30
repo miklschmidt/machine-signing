@@ -43,6 +43,33 @@ unsafe extern "C" {
         err_cap: usize,
         err_len: *mut usize,
     ) -> i32;
+    fn ms_se_ka_generate(
+        user_presence: i32,
+        out: *mut u8,
+        out_cap: usize,
+        out_len: *mut usize,
+        err: *mut u8,
+        err_cap: usize,
+        err_len: *mut usize,
+    ) -> i32;
+    fn ms_se_ka_public_key(
+        blob: *const u8,
+        blob_len: usize,
+        out: *mut u8,
+        err: *mut u8,
+        err_cap: usize,
+        err_len: *mut usize,
+    ) -> i32;
+    fn ms_se_ka_ecdh(
+        blob: *const u8,
+        blob_len: usize,
+        peer: *const u8,
+        peer_len: usize,
+        out: *mut u8,
+        err: *mut u8,
+        err_cap: usize,
+        err_len: *mut usize,
+    ) -> i32;
 }
 
 /// Calls a shim function with an error buffer and turns a failure into its message.
@@ -118,4 +145,60 @@ pub fn sign(blob: &[u8], data: &[u8]) -> Result<Signature> {
         )
     })?;
     Ok(Signature::from_slice(&raw)?)
+}
+
+/// Creates a P-256 key-agreement key in the Secure Enclave. Without `touch_id`, it is available
+/// after first unlock following boot and survives screen locks without prompting.
+pub fn generate_agreement(touch_id: bool) -> Result<Vec<u8>> {
+    let mut blob = vec![0u8; 4096];
+    let mut len = 0;
+    // SAFETY: every pointer is valid for the capacity passed beside it.
+    call(|err, cap, err_len| unsafe {
+        ms_se_ka_generate(
+            touch_id.into(),
+            blob.as_mut_ptr(),
+            blob.len(),
+            &mut len,
+            err,
+            cap,
+            err_len,
+        )
+    })?;
+    blob.truncate(len);
+    Ok(blob)
+}
+
+pub fn agreement_public_key(blob: &[u8]) -> Result<Vec<u8>> {
+    let mut sec1 = vec![0u8; 65];
+    // SAFETY: `blob` is valid for its length and `sec1` holds the 65 bytes the shim writes.
+    call(|err, cap, err_len| unsafe {
+        ms_se_ka_public_key(
+            blob.as_ptr(),
+            blob.len(),
+            sec1.as_mut_ptr(),
+            err,
+            cap,
+            err_len,
+        )
+    })?;
+    Ok(sec1)
+}
+
+/// Computes the 32-byte P-256 ECDH shared secret with a 65-byte uncompressed SEC1 peer public key.
+pub fn ecdh(blob: &[u8], peer_sec1: &[u8]) -> Result<[u8; 32]> {
+    let mut shared = [0u8; 32];
+    // SAFETY: `blob` and `peer_sec1` are valid for their lengths and `shared` holds 32 bytes.
+    call(|err, cap, err_len| unsafe {
+        ms_se_ka_ecdh(
+            blob.as_ptr(),
+            blob.len(),
+            peer_sec1.as_ptr(),
+            peer_sec1.len(),
+            shared.as_mut_ptr(),
+            err,
+            cap,
+            err_len,
+        )
+    })?;
+    Ok(shared)
 }

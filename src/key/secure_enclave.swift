@@ -29,6 +29,13 @@ private func load(
         dataRepresentation: Data(bytes: blob, count: blobLen), authenticationContext: context)
 }
 
+private func loadAgreement(
+    _ blob: UnsafePointer<UInt8>, _ blobLen: Int, _ context: LAContext? = nil
+) throws -> SecureEnclave.P256.KeyAgreement.PrivateKey {
+    try SecureEnclave.P256.KeyAgreement.PrivateKey(
+        dataRepresentation: Data(bytes: blob, count: blobLen), authenticationContext: context)
+}
+
 private enum AuthenticationFailure {
     case notInteractive
     case userCanceled
@@ -152,5 +159,88 @@ public func ms_se_sign(
             err, errCap, errLen)
     } catch {
         return fail("the Secure Enclave cannot sign: \(error)", err, errCap, errLen)
+    }
+}
+
+/// Creates a P-256 key-agreement key in the Secure Enclave and writes its wrapped `dataRepresentation` blob.
+/// Without `userPresence`, the key is accessible after first unlock following boot and survives screen locks
+/// without prompting. When `userPresence` is not 0, each decryption needs Touch ID or the login password.
+@_cdecl("ms_se_ka_generate")
+public func ms_se_ka_generate(
+    _ userPresence: Int32,
+    _ out: UnsafeMutablePointer<UInt8>, _ outCap: Int, _ outLen: UnsafeMutablePointer<Int>,
+    _ err: UnsafeMutablePointer<UInt8>, _ errCap: Int, _ errLen: UnsafeMutablePointer<Int>
+) -> Int32 {
+    guard SecureEnclave.isAvailable else { return fail("this Mac has no Secure Enclave", err, errCap, errLen) }
+    do {
+        var flags: SecAccessControlCreateFlags = [.privateKeyUsage]
+        if userPresence != 0 {
+            flags.insert(.userPresence)
+        }
+        guard let access = SecAccessControlCreateWithFlags(
+            nil, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly, flags, nil)
+        else { return fail("cannot create the access control of the Secure Enclave key", err, errCap, errLen) }
+        let key = try SecureEnclave.P256.KeyAgreement.PrivateKey(accessControl: access)
+        guard write(key.dataRepresentation, out, outCap, outLen) else {
+            return fail("the Secure Enclave key blob is larger than \(outCap) bytes", err, errCap, errLen)
+        }
+        return 0
+    } catch {
+        return fail("cannot create a Secure Enclave key: \(error)", err, errCap, errLen)
+    }
+}
+
+/// Writes the 65-byte uncompressed SEC1 public key of a key-agreement blob.
+@_cdecl("ms_se_ka_public_key")
+public func ms_se_ka_public_key(
+    _ blob: UnsafePointer<UInt8>, _ blobLen: Int, _ out: UnsafeMutablePointer<UInt8>,
+    _ err: UnsafeMutablePointer<UInt8>, _ errCap: Int, _ errLen: UnsafeMutablePointer<Int>
+) -> Int32 {
+    do {
+        let key = try loadAgreement(blob, blobLen)
+        var len = 0
+        guard write(key.publicKey.x963Representation, out, 65, &len), len == 65 else {
+            return fail("the Secure Enclave returned a public key that is not 65 bytes", err, errCap, errLen)
+        }
+        return 0
+    } catch {
+        return fail("the Secure Enclave refused the saved key: \(error)", err, errCap, errLen)
+    }
+}
+
+/// Computes the 32-byte P-256 ECDH shared secret with `peer` (65-byte uncompressed SEC1 point).
+/// A key that needs user presence shows the Touch ID prompt first.
+@_cdecl("ms_se_ka_ecdh")
+public func ms_se_ka_ecdh(
+    _ blob: UnsafePointer<UInt8>, _ blobLen: Int, _ peer: UnsafePointer<UInt8>, _ peerLen: Int,
+    _ out: UnsafeMutablePointer<UInt8>,
+    _ err: UnsafeMutablePointer<UInt8>, _ errCap: Int, _ errLen: UnsafeMutablePointer<Int>
+) -> Int32 {
+    let context = LAContext()
+    context.localizedReason = "decrypt with your machine-signing age key"
+    do {
+        let peerKey = try P256.KeyAgreement.PublicKey(x963Representation: Data(bytes: peer, count: peerLen))
+        let sharedSecret = try loadAgreement(blob, blobLen, context).sharedSecretFromKeyAgreement(with: peerKey)
+        var len = 0
+        let ok = sharedSecret.withUnsafeBytes { raw in
+            write(Data(raw), out, 32, &len)
+        }
+        guard ok, len == 32 else {
+            return fail("the Secure Enclave returned a shared secret that is not 32 bytes", err, errCap, errLen)
+        }
+        return 0
+    } catch where authenticationFailure(error) == .notInteractive {
+        return fail(
+            "the key needs Touch ID or your password, and this session cannot show the prompt, "
+                + "for example because it is an SSH session. Decrypt from a terminal on the Mac itself",
+            err, errCap, errLen)
+    } catch where authenticationFailure(error) == .userCanceled {
+        return fail("you canceled the Touch ID prompt. Run the command again to decrypt", err, errCap, errLen)
+    } catch where authenticationFailure(error) == .systemCanceled {
+        return fail(
+            "macOS canceled authentication. If the screen is locked, unlock the Mac. Run the command again",
+            err, errCap, errLen)
+    } catch {
+        return fail("the Secure Enclave cannot decrypt: \(error)", err, errCap, errLen)
     }
 }

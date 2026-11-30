@@ -1,4 +1,48 @@
 {
+  "outgoing": [
+    {
+      "id": "QQT2Dxdu#oGt5IFyQ",
+      "order": 10,
+      "kind": "sync",
+      "effect": "mutation",
+      "label": "sign buffer",
+      "emphasis": "normal",
+      "anchor": {
+        "repo": "github.com/miklschmidt/machine-signing",
+        "path": "src/main.rs",
+        "symbol": "main"
+      },
+      "to": "QQT2Dxdu#xHWs9u1C"
+    },
+    {
+      "id": "QQT2Dxdu#arrD3rbv",
+      "order": 20,
+      "kind": "sync",
+      "effect": "mutation",
+      "label": "configure git",
+      "emphasis": "normal",
+      "anchor": {
+        "repo": "github.com/miklschmidt/machine-signing",
+        "path": "src/main.rs",
+        "symbol": "main"
+      },
+      "to": "QQT2Dxdu#RVUq5RTc"
+    },
+    {
+      "id": "QQT2Dxdu#hLx0urQD",
+      "order": 30,
+      "kind": "sync",
+      "effect": "mutation",
+      "label": "exec other -Y modes",
+      "emphasis": "normal",
+      "anchor": {
+        "repo": "github.com/miklschmidt/machine-signing",
+        "path": "src/main.rs",
+        "symbol": "main"
+      },
+      "to": "QQT2Dxdu#kl43IMU6"
+    }
+  ],
   "order": 10,
   "name": "CLI",
   "kind": "app",
@@ -8,47 +52,6 @@
     "repo": "github.com/miklschmidt/machine-signing",
     "path": "src/main.rs"
   },
-  "schemaVersion": 1,
-  "id": "QQT2Dxdu#vEPUHAth",
-  "outgoing": [
-    {
-      "order": 10,
-      "kind": "call",
-      "label": "sign buffer",
-      "emphasis": "normal",
-      "anchor": {
-        "repo": "github.com/miklschmidt/machine-signing",
-        "path": "src/main.rs",
-        "symbol": "main"
-      },
-      "id": "QQT2Dxdu#oGt5IFyQ",
-      "to": "QQT2Dxdu#xHWs9u1C"
-    },
-    {
-      "order": 20,
-      "kind": "call",
-      "label": "configure git",
-      "emphasis": "normal",
-      "anchor": {
-        "repo": "github.com/miklschmidt/machine-signing",
-        "path": "src/main.rs",
-        "symbol": "main"
-      },
-      "id": "QQT2Dxdu#arrD3rbv",
-      "to": "QQT2Dxdu#RVUq5RTc"
-    },
-    {
-      "order": 30,
-      "kind": "call",
-      "label": "exec other -Y modes",
-      "emphasis": "normal",
-      "anchor": {
-        "repo": "github.com/miklschmidt/machine-signing",
-        "path": "src/main.rs",
-        "symbol": "main"
-      },
-      "id": "QQT2Dxdu#hLx0urQD",
-      "to": "QQT2Dxdu#kl43IMU6"
-    }
-  ]
+  "schemaVersion": 2,
+  "id": "QQT2Dxdu#vEPUHAth"
 }

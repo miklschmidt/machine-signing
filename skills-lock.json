@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "skills": {
+    "archboard": {
+      "source": "miklschmidt/archboard",
+      "sourceType": "github",
+      "skillPath": "skills/archboard/SKILL.md",
+      "computedHash": "dfa3957067075af6238f7d54b846ace8c698079e2f472a624e61dcbef8cde1db"
+    },
+    "archboard-deepen": {
+      "source": "miklschmidt/archboard",
+      "sourceType": "github",
+      "skillPath": "skills/archboard-deepen/SKILL.md",
+      "computedHash": "5ff868e25511a658eddcc740fb380a03638b39372888bfb0d37195723518c44f"
+    },
+    "archboard-plan": {
+      "source": "miklschmidt/archboard",
+      "sourceType": "github",
+      "skillPath": "skills/archboard-plan/SKILL.md",
+      "computedHash": "4117c9d10e95bc270cb1b5d68d86e01dca26e390eed8fc392e3179cadd732c87"
+    },
+    "archboard-pr": {
+      "source": "miklschmidt/archboard",
+      "sourceType": "github",
+      "skillPath": "skills/archboard-pr/SKILL.md",
+      "computedHash": "767c6adffead8802c307fb8d644458a98488d23065bc519ef52c63cdef3bb069"
+    }
+  }
+}

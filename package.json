@@ -1,0 +1,10 @@
+{
+  "name": "machine-signing-tools",
+  "private": true,
+  "scripts": {
+    "check": "archboard check"
+  },
+  "devDependencies": {
+    "archboard": "^0.7.0"
+  }
+}
