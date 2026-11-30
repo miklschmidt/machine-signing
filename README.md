@@ -203,6 +203,13 @@ nix develop
 cargo test
 ```
 
+Architecture checks are mandatory and run in CI (failing on any semantic diagnostic or warning, with all module-depth rules enabled):
+
+```sh
+bun install
+bun run check
+```
+
 The tests start a software TPM and an SSH agent, and put a fake `gh` first on the PATH.
 They run `init`, make signed commits, and make sure that `git verify-commit` accepts them.
 The tests do not touch your git configuration, your TPM or your GitHub account.
