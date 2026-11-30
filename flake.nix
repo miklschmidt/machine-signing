@@ -1,5 +1,5 @@
 {
-  description = "machine-signing: sign git commits with a TPM or Secure Enclave key";
+  description = "machine-signing: hardware-bound Git signing and SOPS/age encryption with TPM or Secure Enclave";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 

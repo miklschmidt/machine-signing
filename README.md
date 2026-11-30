@@ -19,7 +19,7 @@ Each [release](https://github.com/miklschmidt/machine-signing/releases) has a bi
 | Linux arm64 | `machine-signing-v<version>-aarch64-unknown-linux-gnu.tar.gz` |
 | macOS on Apple silicon | `machine-signing-v<version>-aarch64-apple-darwin.tar.gz` |
 
-Put `machine-signing` from the archive in a directory on your PATH.
+Put `machine-signing` (and `age-plugin-machine` if you use SOPS / `age`) from the archive in a directory on your PATH.
 The Linux binaries need the tpm2-tss libraries. On Debian and Ubuntu, `sudo apt install libtss2-dev` installs all of them.
 GitHub Actions builds the Linux binaries on Ubuntu 24.04, so they need glibc 2.39 or later.
 
@@ -131,6 +131,49 @@ To sign with the machine key only, run `machine-signing init --no-prefer`.
 
 If git asks for a key that is not the machine key, machine-signing passes the request to `ssh-keygen` unchanged.
 For example, a repository can set its own `user.signingkey`.
+
+## Encrypt SOPS / age secrets (`age-plugin-machine`)
+
+The repository also builds `age-plugin-machine`, an [`age` plugin](https://c2sp.org/age-plugin) backed by the same TPM 2.0 (Linux) and Secure Enclave (macOS) hardware layer.
+It keeps private key material inside the hardware so no plaintext `age` secret key is stored on disk.
+
+It uses the standardized C2SP [`p256tag`](https://c2sp.org/age#p256tag-recipient-stanza) HPKE stanza format (`DHKEM(P-256, HKDF-SHA256)`, `HKDF-SHA256`, `ChaCha20Poly1305`) for both Linux TPM and macOS Secure Enclave keys.
+Because one recipient format (`age1machine1...`) covers both platforms, any machine with `age-plugin-machine` on `PATH` can encrypt to both Macs and Linux machines without installing separate plugins.
+
+### Generate a hardware-backed age identity
+
+```sh
+age-plugin-machine keygen -o ~/.config/sops/age/keys.txt
+```
+
+- On **macOS**, keys are created with `AfterFirstUnlockThisDeviceOnly` and no Touch ID prompt by default: they unlock once after boot and stay usable across screen locks, worktrees, and long-running agent sessions. Pass `--touch-id` to require Touch ID or your login password on every decryption.
+- On **Linux**, the key is wrapped under the TPM's owner storage primary key.
+- The identity file contains an `AGE-PLUGIN-MACHINE-1...` line holding only the hardware-wrapped blob and public key — copying it to another machine cannot decrypt anything.
+
+Always pair machine recipients with an offline/password-manager backup `age1...` key in `.sops.yaml`, because clearing the TPM or wiping the Mac permanently destroys the hardware key.
+
+### Configure SOPS
+
+Put the printed `age1machine1...` recipient in `.sops.yaml`:
+
+```yaml
+creation_rules:
+  - path_regex: \.enc\.yaml$
+    age: >-
+      age1machine1...,
+      age1yourbackuprecoverykey...
+```
+
+Make sure `age-plugin-machine` is on `PATH`, then encrypt and decrypt with `sops` as usual.
+
+To print recipients from an existing identity file (works offline on any machine without touching hardware):
+
+```sh
+age-plugin-machine recipients -i ~/.config/sops/age/keys.txt
+age-plugin-machine recipients --tag -i ~/.config/sops/age/keys.txt
+```
+
+Passing `--tag` outputs the C2SP `age1tag1...` prefix for the same key. Because stanzas already use the `p256tag` wire format, switching `.sops.yaml` from `age1machine1...` to `age1tag1...` once SOPS supports native `age1tag1...` recipients requires no re-keying and no changes to decryption.
 
 ## How it works
 

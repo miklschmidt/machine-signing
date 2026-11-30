@@ -44,7 +44,7 @@ jobs:
         run: |
           name="machine-signing-$TAG-${{ matrix.target }}"
           mkdir "$name"
-          cp target/release/machine-signing LICENSE README.md "$name/"
+          cp target/release/machine-signing target/release/age-plugin-machine LICENSE README.md "$name/"
           tar -czf "$name.tar.gz" "$name"
           shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256"
           echo "ASSET=$name" >> "$GITHUB_ENV"

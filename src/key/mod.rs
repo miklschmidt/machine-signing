@@ -26,6 +26,57 @@ pub const HARDWARE: &str = if cfg!(target_os = "linux") {
     "Secure Enclave"
 };
 
+/// Identifies which hardware backend wrapped an age identity blob.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum HardwareKind {
+    Tpm = 1,
+    SecureEnclave = 2,
+}
+
+impl HardwareKind {
+    pub const CURRENT: Self = if cfg!(target_os = "linux") {
+        Self::Tpm
+    } else {
+        Self::SecureEnclave
+    };
+
+    pub fn from_byte(byte: u8) -> Option<Self> {
+        match byte {
+            1 => Some(Self::Tpm),
+            2 => Some(Self::SecureEnclave),
+            _ => None,
+        }
+    }
+
+    pub fn description(self) -> &'static str {
+        match self {
+            Self::Tpm => "Linux TPM",
+            Self::SecureEnclave => "macOS Secure Enclave",
+        }
+    }
+}
+
+/// Hardware-backed P-256 key-agreement operations for age/SOPS decryption.
+pub struct AgreementKey;
+
+impl AgreementKey {
+    /// Generates a new hardware-bound P-256 key-agreement key and returns its wrapped blob
+    /// alongside its public key.
+    pub fn generate(touch_id: bool) -> Result<(Vec<u8>, p256::PublicKey)> {
+        let blob = backend::generate_agreement(touch_id)?;
+        let sec1 = backend::agreement_public_key(&blob)?;
+        let public = p256::PublicKey::from_sec1_bytes(&sec1)
+            .context("hardware returned an invalid P-256 public key")?;
+        Ok((blob, public))
+    }
+
+    /// Computes the 32-byte P-256 ECDH shared secret using the hardware-bound key blob.
+    pub fn ecdh(blob: &[u8], peer_uncompressed_sec1: &[u8; 65]) -> Result<[u8; 32]> {
+        backend::ecdh(blob, peer_uncompressed_sec1)
+    }
+}
+
 pub struct Key {
     blob: Vec<u8>,
     pub public: KeyData,

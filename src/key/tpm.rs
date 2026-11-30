@@ -8,6 +8,7 @@
 
 use anyhow::{Context as _, Result, anyhow, bail};
 use p256::ecdsa::Signature;
+use p256::elliptic_curve::sec1::ToEncodedPoint as _;
 use ssh_key::sha2::{Digest as _, Sha256};
 use std::str::FromStr;
 use tss_esapi::{
@@ -21,8 +22,9 @@ use tss_esapi::{
         resource_handles::Hierarchy,
     },
     structures::{
-        Digest, EccPoint, EccScheme, Private, Public, PublicBuilder, PublicEccParametersBuilder,
-        SignatureScheme, SymmetricDefinitionObject,
+        Digest, EccParameter, EccPoint, EccScheme, HashScheme, KeyDerivationFunctionScheme,
+        Private, Public, PublicBuilder, PublicEccParametersBuilder, SignatureScheme,
+        SymmetricDefinitionObject,
     },
     traits::{Marshall, UnMarshall},
     tss2_esys::TPMT_TK_HASHCHECK,
@@ -98,6 +100,76 @@ pub fn sign(blob: &[u8], data: &[u8]) -> Result<Signature> {
     let r = field_bytes(ecc.signature_r().value())?;
     let s = field_bytes(ecc.signature_s().value())?;
     Ok(Signature::from_scalars(r, s)?)
+}
+
+pub fn generate_agreement(touch_id: bool) -> Result<Vec<u8>> {
+    anyhow::ensure!(!touch_id, "a TPM key cannot ask for Touch ID");
+    let mut ctx = connect()?;
+    let created = ctx.execute_with_nullauth_session(|ctx| {
+        let primary = ctx.create_primary(
+            Hierarchy::Owner,
+            storage_template()?,
+            None,
+            None,
+            None,
+            None,
+        )?;
+        let created = ctx.create(
+            primary.key_handle,
+            agreement_template()?,
+            None,
+            None,
+            None,
+            None,
+        );
+        ctx.flush_context(primary.key_handle.into())?;
+        created
+    })?;
+    encode_blob(&created.out_public, &created.out_private)
+}
+
+pub fn agreement_public_key(blob: &[u8]) -> Result<Vec<u8>> {
+    public_key(blob)
+}
+
+/// Computes the 32-byte P-256 ECDH shared secret with a 65-byte uncompressed SEC1 peer public key.
+pub fn ecdh(blob: &[u8], peer_sec1: &[u8]) -> Result<[u8; 32]> {
+    let (public, private) = decode_blob(blob)?;
+    let peer = p256::PublicKey::from_sec1_bytes(peer_sec1)
+        .map_err(|_| anyhow!("peer public key is not a valid P-256 point"))?;
+    let encoded = peer.to_encoded_point(false);
+    let x = encoded
+        .x()
+        .context("peer public key is missing X coordinate")?;
+    let y = encoded
+        .y()
+        .context("peer public key is missing Y coordinate")?;
+    let peer_point = EccPoint::new(
+        EccParameter::try_from(x.as_slice().to_vec())?,
+        EccParameter::try_from(y.as_slice().to_vec())?,
+    );
+
+    let mut ctx = connect()?;
+    let z_point = ctx.execute_with_nullauth_session(|ctx| -> Result<_> {
+        let primary = ctx.create_primary(
+            Hierarchy::Owner,
+            storage_template()?,
+            None,
+            None,
+            None,
+            None,
+        )?;
+        let key = ctx.load(primary.key_handle, private, public);
+        ctx.flush_context(primary.key_handle.into())?;
+        let key: KeyHandle = key.context(
+            "the TPM refused the saved age key. If the TPM was cleared or the identity comes from \
+             another machine, it cannot decrypt here",
+        )?;
+        let shared = ctx.ecdh_z_gen(key, peer_point);
+        ctx.flush_context(key.into())?;
+        Ok(shared?)
+    })?;
+    Ok(field_bytes(z_point.x().value())?.into())
 }
 
 fn connect() -> Result<Context> {
@@ -177,6 +249,34 @@ fn signing_template() -> tss_esapi::Result<Public> {
             PublicEccParametersBuilder::new_unrestricted_signing_key(scheme, EccCurve::NistP256)
                 .build()?,
         )
+        .with_ecc_unique_identifier(EccPoint::default())
+        .build()
+}
+
+fn agreement_template() -> tss_esapi::Result<Public> {
+    let attributes = ObjectAttributesBuilder::new()
+        .with_fixed_tpm(true)
+        .with_fixed_parent(true)
+        .with_sensitive_data_origin(true)
+        .with_user_with_auth(true)
+        .with_no_da(true)
+        .with_decrypt(true)
+        .with_sign_encrypt(false)
+        .with_restricted(false)
+        .build()?;
+    let ecc_params = PublicEccParametersBuilder::new()
+        .with_ecc_scheme(EccScheme::EcDh(HashScheme::new(HashingAlgorithm::Sha256)))
+        .with_curve(EccCurve::NistP256)
+        .with_is_signing_key(false)
+        .with_is_decryption_key(true)
+        .with_restricted(false)
+        .with_key_derivation_function_scheme(KeyDerivationFunctionScheme::Null)
+        .build()?;
+    PublicBuilder::new()
+        .with_public_algorithm(PublicAlgorithm::Ecc)
+        .with_name_hashing_algorithm(HashingAlgorithm::Sha256)
+        .with_object_attributes(attributes)
+        .with_ecc_parameters(ecc_params)
         .with_ecc_unique_identifier(EccPoint::default())
         .build()
 }

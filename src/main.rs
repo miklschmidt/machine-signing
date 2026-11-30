@@ -3,11 +3,7 @@
 //! git runs this program as `gpg.ssh.program`. `-Y sign` signs with the machine key. Every other
 //! `-Y` mode goes to the real ssh-keygen unchanged, so verification works as before.
 
-mod git_setup;
-mod key;
-mod prefer;
-mod sshsig;
-
+use machine_signing::{git_setup, sshsig};
 use std::ffi::OsString;
 use std::process::ExitCode;
 
